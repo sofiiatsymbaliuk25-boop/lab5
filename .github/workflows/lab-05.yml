@@ -150,7 +150,7 @@ jobs:
             -backend-config="address=${{ steps.state.outputs.address }}" \
             -backend-config="lock_address=${{ steps.state.outputs.lock_address }}" \
             -backend-config="unlock_address=${{ steps.state.outputs.lock_address }}"
-      - name: Plan (pull requests: plan only, apply nothing)
+      - name: Plan (pull requests plan only, apply nothing)
         if: ${{ github.event_name == 'pull_request' }}
         run: terraform plan -no-color
       - name: Apply
