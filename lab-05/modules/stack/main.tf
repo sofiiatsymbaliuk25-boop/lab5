@@ -13,22 +13,7 @@ locals {
   app_names    = [for i in range(var.replicas) : "${var.env_name}-app-${i}"]
   digest       = element(split("@", var.image), 1)
 
-  proxy_conf = <<-NGINX
-    upstream app {
-      %{for n in local.app_names~}
-      server ${n}:8080;
-      %{endfor~}
-    }
-    server {
-      listen 80;
-      location / {
-        proxy_pass http://app;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Request-ID $request_id;
-      }
-    }
-  NGINX
+ 
 }
 
 # Each environment has its OWN network: integration's database is not
@@ -119,7 +104,7 @@ resource "docker_container" "proxy" {
 
   upload {
     file    = "/etc/nginx/conf.d/default.conf"
-    content = local.proxy_conf
+    content = templatefile("${path.module}/nginx.conf.tftpl", { app_names = local.app_names })
   }
 
   depends_on = [docker_container.app]

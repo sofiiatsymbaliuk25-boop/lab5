@@ -30,39 +30,6 @@ resource "docker_network" "edge" {
   name = "catshop-edge"
 }
 
-locals {
-  nginx_conf = <<-NGINX
-    resolver 127.0.0.11 valid=5s ipv6=off;
-
-    server {
-      listen 80;
-
-      location = /health {
-        default_type text/plain;
-        return 200 "ok\n";
-      }
-
-      location /integration/ {
-        set $up http://integration-proxy:80;
-        rewrite ^/integration/(.*)$ /$1 break;
-        proxy_pass $up;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Request-ID $request_id;
-      }
-
-      location /prod/ {
-        set $up http://prod-proxy:80;
-        rewrite ^/prod/(.*)$ /$1 break;
-        proxy_pass $up;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Request-ID $request_id;
-      }
-    }
-  NGINX
-}
-
 resource "docker_image" "nginx" {
   name         = "nginx:1.27-alpine"
   keep_locally = true
@@ -85,7 +52,7 @@ resource "docker_container" "edge" {
 
   upload {
     file    = "/etc/nginx/conf.d/default.conf"
-    content = local.nginx_conf
+    content = templatefile("${path.module}/nginx.conf.tftpl", {})
   }
 }
 
