@@ -7,6 +7,17 @@ server {
     default_type text/plain;
     return 200 "ok\n";
   }
+  
+  location ~ ^/(?<env>integration|prod)(?<rest>/metrics.*)$ {
+    if ($http_x_forwarded_for != "") {
+      return 403;
+    }
+    set $up http://$env-proxy:80;
+    rewrite ^ $rest break;
+    proxy_pass $up;
+    proxy_set_header Host $host;
+    proxy_set_header X-Request-ID $request_id;
+  }
 
   location /integration/ {
     set $up http://integration-proxy:80;
