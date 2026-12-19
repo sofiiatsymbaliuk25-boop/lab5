@@ -1,0 +1,8 @@
+groups:
+  - name: catshop
+    rules:
+      - alert: CatshopErrors
+        expr: sum by (env) (rate(app_errors_total[1m])) > 0
+        for: 1m
+        annotations:
+          summary: "{{ $labels.env }} is answering 5xx"
